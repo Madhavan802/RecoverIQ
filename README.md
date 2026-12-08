@@ -1,37 +1,45 @@
-# Revive AI - Revenue Recovery Agent
+# RecoverIQ – AI-Powered Revenue Recovery Platform
 
-Revive AI is a FastAPI-based revenue recovery prototype for Razorpay payment
-flows. It detects recoverable revenue events such as failed payments,
-abandoned checkouts, and failed subscription charges, diagnoses the likely
-root cause, chooses a bounded recovery action, executes that action, and keeps
-a full audit trail for every case.
+RecoverIQ is an AI-assisted revenue recovery platform built with FastAPI that helps businesses identify and manage revenue lost through failed payments, abandoned checkouts, and failed subscription charges.
 
-The project works end-to-end with synthetic data, so you can demo the recovery
-loop without connecting Razorpay. Groq and Razorpay credentials are optional.
+It processes payment failure events, diagnoses potential root causes using Groq LLM or deterministic fallback logic, and selects appropriate recovery actions through a policy-driven decision engine. Every decision and execution step is recorded through an audit trail for transparency and traceability.
 
-## What It Does
+RecoverIQ includes a synthetic data environment for demonstrating the complete recovery workflow without requiring a live Razorpay integration. Groq and Razorpay credentials are optional.
 
-- Generates realistic synthetic failed-payment and checkout-abandonment cases.
-- Receives Razorpay test-mode webhooks for `payment.failed` and
-  `subscription.charged.failed` events.
-- Uses Groq for root-cause diagnosis when `GROQ_API_KEY` is configured.
-- Falls back to deterministic diagnosis from failure codes when Groq is not
-  configured.
-- Applies policy-based recovery rules with retry caps, cooldown checks, and
-  escalation paths.
-- Simulates recovery outcomes for local demos.
-- Exposes metrics, case details, and audit logs through API endpoints and a
-  lightweight dashboard.
+## Key Features
+
+- **Payment Failure Detection:** Generates synthetic payment failure and checkout abandonment scenarios.
+- **Webhook Integration:** Accepts Razorpay test-mode webhook events for `payment.failed` and `subscription.charged.failed`.
+- **AI-Powered Diagnosis:** Uses Groq LLM to analyze payment failures and identify potential root causes.
+- **Fallback Diagnosis:** Uses deterministic failure-code analysis when the Groq API is unavailable.
+- **Policy-Based Decision Engine:** Selects recovery actions based on predefined business rules, retry limits, cooldown periods, and escalation conditions.
+- **Recovery Execution:** Executes or simulates recovery actions based on the selected policy.
+- **Audit Trail:** Maintains a record of diagnoses, decisions, actions, and execution outcomes.
+- **Recovery Analytics:** Tracks at-risk revenue, simulated recovered revenue, recovery rates, pending cases, and escalations.
+- **Dashboard:** Provides a lightweight interface to monitor recovery cases and pipeline activity.
 
 ## Tech Stack
 
-- Python
-- FastAPI
-- SQLAlchemy
-- SQLite
-- Jinja2
-- Groq API, optional
-- Razorpay SDK, optional
+| Category | Technologies |
+| --- | --- |
+| Language | Python |
+| Backend Framework | FastAPI |
+| ORM | SQLAlchemy |
+| Database | SQLite |
+| Templating | Jinja2 |
+| LLM Integration | Groq API |
+| Payment Integration | Razorpay SDK |
+| API Documentation | Swagger UI / OpenAPI |
+
+## System Architecture
+
+RecoverIQ follows a structured revenue recovery pipeline:
+
+1. **Event Detection:** Receives payment failure events through Razorpay webhooks or synthetic data.
+2. **Root Cause Analysis:** Uses Groq LLM or deterministic fallback logic to identify potential failure reasons.
+3. **Policy Evaluation:** Evaluates recovery rules, retry limits, cooldown periods, and escalation conditions.
+4. **Action Execution:** Executes or simulates the selected recovery action.
+5. **Audit & Monitoring:** Stores execution history and updates recovery metrics.
 
 ## Project Structure
 
@@ -41,170 +49,184 @@ app/
   database.py        SQLite and SQLAlchemy setup
   models.py          Case and AuditLog database models
   seed_data.py       Synthetic event generator
-  diagnosis.py       Groq diagnosis plus deterministic fallback diagnosis
-  policy.py          Recovery policy engine with retry caps and cooldowns
-  executor.py        Action execution, simulated outcomes, audit logging
-  metrics.py         Batch-level recovery metrics
-  razorpay_client.py Razorpay payment-link helper for test mode
+  diagnosis.py       Groq diagnosis and deterministic fallback
+  policy.py          Recovery policy engine and retry controls
+  executor.py        Action execution and audit logging
+  metrics.py         Recovery metrics and analytics
+  razorpay_client.py Razorpay test-mode payment-link helper
 
 .env.example         Example environment configuration
 requirements.txt     Python dependencies
-revenue_recovery.db  Local SQLite database, generated/used by the app
+revenue_recovery.db  Local SQLite database (generated at runtime)
 ```
 
-## Setup
+## Getting Started
 
-Create and activate a virtual environment:
+### 1. Clone the repository
+
+```bash
+git clone <your-repository-url>
+cd recoveriq
+```
+
+### 2. Create a virtual environment
 
 ```bash
 python -m venv venv
 ```
 
-On Windows PowerShell:
+Activate it on Windows:
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-On macOS/Linux:
+Activate it on macOS/Linux:
 
 ```bash
 source venv/bin/activate
 ```
 
-Install dependencies:
+### 3. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Create your local environment file:
+### 4. Configure environment variables
+
+Create a `.env` file:
 
 ```bash
 cp .env.example .env
 ```
 
-On Windows PowerShell, use:
+On Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-## Environment Variables
-
-The app can run without external credentials. Add these values only when you
-want the optional integrations.
+Configure the following variables if you want to enable external integrations:
 
 ```env
-GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GROQ_API_KEY=your_groq_api_key
 
-RAZORPAY_KEY_ID=rzp_test_xxxxxxxxxxxxxx
-RAZORPAY_KEY_SECRET=xxxxxxxxxxxxxxxxxxxxx
-RAZORPAY_WEBHOOK_SECRET=xxxxxxxxxxxxxxxxxxxxx
+RAZORPAY_KEY_ID=your_razorpay_test_key
+RAZORPAY_KEY_SECRET=your_razorpay_test_secret
+RAZORPAY_WEBHOOK_SECRET=your_razorpay_webhook_secret
 
 DATABASE_URL=sqlite:///./revenue_recovery.db
 ```
 
-- `GROQ_API_KEY`: enables LLM-based diagnosis in `app/diagnosis.py`.
-- `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`: enable Razorpay test-mode
-  payment-link creation.
-- `RAZORPAY_WEBHOOK_SECRET`: verifies incoming Razorpay webhook signatures.
-- `DATABASE_URL`: defaults to the local SQLite database.
+### Environment Configuration
 
-## Run The App
+- `GROQ_API_KEY`: Enables LLM-based payment failure diagnosis.
+- `RAZORPAY_KEY_ID`: Razorpay test-mode API key.
+- `RAZORPAY_KEY_SECRET`: Razorpay test-mode API secret.
+- `RAZORPAY_WEBHOOK_SECRET`: Used to verify incoming webhook signatures.
+- `DATABASE_URL`: Database connection string. Defaults to SQLite.
+
+### 5. Start the application
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open the dashboard:
+Access the application:
 
-```text
-http://localhost:8000/dashboard
-```
+| Resource | URL |
+| --- | --- |
+| Dashboard | http://localhost:8000/dashboard |
+| API Documentation | http://localhost:8000/docs |
 
-Open the interactive API docs:
+## Demo Workflow
 
-```text
-http://localhost:8000/docs
-```
+You can explore the complete recovery pipeline without connecting external services.
 
-## Demo Flow
-
-1. Start the server with `uvicorn app.main:app --reload`.
-2. Open `http://localhost:8000/dashboard`.
-3. Click `Seed 100 synthetic cases`.
-4. Click `Run pipeline pass`.
-5. Run the pipeline multiple times to simulate retry rounds.
-6. Watch total at-risk amount, recovered amount, recovery rate, pending cases,
-   and escalations update.
-7. Open any case audit link to inspect the full decision trail.
+1. Start the FastAPI application.
+2. Navigate to the dashboard.
+3. Click **Seed 100 Synthetic Cases** to generate sample payment failure scenarios.
+4. Click **Run Pipeline Pass** to process pending cases.
+5. Run additional pipeline passes to observe retry and cooldown behavior.
+6. Monitor at-risk revenue, simulated recovered revenue, recovery rate, pending cases, and escalations.
+7. Open individual cases to inspect their diagnosis, recovery decisions, and audit history.
 
 ## API Endpoints
 
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Description |
 | --- | --- | --- |
 | `POST` | `/seed?count=100` | Generate synthetic recovery cases |
-| `POST` | `/process?limit=20` | Diagnose, decide, and act on pending cases |
-| `GET` | `/cases?limit=100` | List recent cases |
-| `GET` | `/cases?status=detected` | List cases filtered by status |
-| `GET` | `/cases/{case_id}` | Get one case |
-| `GET` | `/cases/{case_id}/audit` | Get the audit trail for one case |
-| `GET` | `/metrics` | Get aggregate recovery metrics |
-| `POST` | `/webhook/razorpay` | Receive Razorpay test-mode failure events |
-| `GET` | `/dashboard` | Open the built-in dashboard |
+| `POST` | `/process?limit=20` | Process pending recovery cases |
+| `GET` | `/cases?limit=100` | Retrieve recent recovery cases |
+| `GET` | `/cases?status=detected` | Filter cases by status |
+| `GET` | `/cases/{case_id}` | Retrieve individual case details |
+| `GET` | `/cases/{case_id}/audit` | Retrieve case audit history |
+| `GET` | `/metrics` | Retrieve recovery analytics |
+| `POST` | `/webhook/razorpay` | Receive Razorpay payment failure events |
+| `GET` | `/dashboard` | Access the monitoring dashboard |
 
-## Pipeline Behavior
+## Recovery Pipeline
 
-Each `/process` pass works through pending cases in this order:
+Each processing cycle follows these steps:
 
-1. Diagnose the root cause with Groq or deterministic fallback logic.
-2. Store the root cause, confidence, and reasoning on the case.
-3. Look up the policy rule for that root cause.
-4. Check retry caps and cooldown rules.
-5. Execute the chosen action.
-6. Mark the case as recovered, action taken, escalated, or stopped.
-7. Write audit log entries for explainability.
+1. Retrieve pending recovery cases.
+2. Diagnose the likely failure reason using Groq or deterministic fallback logic.
+3. Store the diagnosis, confidence, and reasoning.
+4. Evaluate the corresponding recovery policy.
+5. Validate retry limits and cooldown conditions.
+6. Execute or simulate the selected recovery action.
+7. Update the case status based on the execution outcome.
+8. Record the complete decision and execution history in the audit log.
 
-The default process limit is `20` cases per pass. The app sleeps briefly
-between diagnosis calls to stay friendly to free-tier LLM rate limits.
+The default processing limit is 20 cases per pipeline pass. A short delay between LLM requests helps reduce the likelihood of exceeding free-tier API rate limits.
 
-## Razorpay Test Mode
+## Razorpay Test Mode Integration
 
-Razorpay is optional for the local demo. To connect test-mode events:
+RecoverIQ supports optional Razorpay test-mode integration.
+
+To receive webhook events:
 
 1. Create a Razorpay account.
-2. Switch the dashboard to Test Mode.
-3. Generate test API keys from Razorpay settings.
-4. Add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` to `.env`.
-5. Expose the local server with ngrok:
+2. Switch to Test Mode.
+3. Generate test API credentials.
+4. Add the credentials to your `.env` file.
+5. Expose your local application using ngrok:
 
-   ```bash
-   ngrok http 8000
-   ```
+```bash
+ngrok http 8000
+```
 
-6. Add a Razorpay webhook URL pointing to:
+6. Configure the webhook URL in Razorpay:
 
-   ```text
-   https://your-ngrok-url/webhook/razorpay
-   ```
+```text
+https://your-ngrok-url/webhook/razorpay
+```
 
-7. Enable at least the `payment.failed` event.
-8. Add the Razorpay webhook secret to `RAZORPAY_WEBHOOK_SECRET`.
+7. Enable the required payment failure events.
+8. Configure the webhook secret in your environment variables.
 
-## Known Limitations
+**Note:** Use test-mode credentials only for development and testing. Never commit API keys or secrets to version control.
 
-- Recovery success is simulated in `executor.py`; production usage should
-  listen for real successful payment webhooks.
-- Reminder and nudge actions are logged but not sent through SMS, email, or
-  WhatsApp providers.
-- The root-cause taxonomy is intentionally small so policy decisions stay
-  explainable.
-- The dashboard is embedded directly in `app/main.py` for a simple hackathon
-  demo; it is not a separate frontend app.
+## Current Limitations
 
-## Notes
+- Recovery success is simulated locally. Actual payment recovery requires integration with real payment status events and a verified payment workflow.
+- Reminder and notification actions are recorded but are not currently delivered through email, SMS, or WhatsApp.
+- The root-cause classification system uses a limited set of predefined failure categories.
+- The dashboard is embedded within the FastAPI application rather than implemented as a separate frontend.
+- SQLite is used for local development and demonstration purposes.
 
-This project is designed around a narrow, auditable loop: detect revenue at
-risk, diagnose why it failed, choose a bounded action, and stop or escalate
-instead of retrying forever.
+## Future Improvements
+
+- Integrate PostgreSQL for more robust data persistence.
+- Implement background job processing for asynchronous recovery workflows.
+- Add email and SMS notifications for payment reminders.
+- Introduce more granular failure classification and recovery policies.
+- Improve recovery analytics with historical trends and reporting.
+- Integrate real payment status verification to replace simulated recovery outcomes.
+
+## Project Objective
+
+RecoverIQ explores how AI-assisted diagnosis and rule-based automation can work together to reduce payment-related revenue leakage.
+
+By combining event-driven processing, LLM integration, policy-based decision-making, and auditability, the project demonstrates a practical approach to building intelligent and controlled backend automation systems.
